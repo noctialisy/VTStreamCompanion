@@ -1,4 +1,4 @@
-import websocket, sys, json, requests
+import websocket, sys, json
 
 # Enable / Disable debug logging
 debug = False
