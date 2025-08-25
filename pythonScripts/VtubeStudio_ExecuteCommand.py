@@ -1,15 +1,14 @@
-import sys, json
-from websocket import create_connection
+import sys, json, os, websocket
 
 class VtubeStudioWebHandler:
     def __init__(self):
-        with open('./../settings.json', 'r', encoding='utf8') as settings_file:
+        with open(os.path.dirname(__file__) + '/../settings.json', 'r', encoding='utf8') as settings_file:
             json_settings = json.load(settings_file)
             self.ws_url = json_settings['vtube_studio_websocket_url']
             self.ws_token = json_settings['vtube_studio_websocket_token']
             self.plugin_name = json_settings['vtube_studio_plugin_name']
             self.plugin_developer = json_settings['vtube_studio_plugin_developer']
-            self.ws = create_connection(self.ws_url)
+            self.ws = websocket.create_connection(self.ws_url)
 
             # Check if the WebSocket token is set
             # If not, request it from the VTube Studio API
@@ -54,7 +53,7 @@ class VtubeStudioWebHandler:
             self.ws_token = result['data']['authenticationToken']
 
             # Update the settings.json with the new token
-            with open('./../settings.json', 'r+', encoding='utf8') as settings_file:
+            with open(os.path.dirname(__file__) + '/../settings.json', 'r+', encoding='utf8') as settings_file:
                 json_settings = json.load(settings_file)
                 json_settings['vtube_studio_websocket_token'] = self.ws_token
                 settings_file.seek(0)
