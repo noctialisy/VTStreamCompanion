@@ -20,15 +20,25 @@ Before starting the AHK script:
     4. Confirm your hotkeys in MainController/HotkeysDef.Default.ahk
     5. Rename MainController/HotkeysDef.Default.ahk to MainController/HotkeysDef.ahk
 
+Installation:
+    Install Python 3.12+
+    Make sure python is in your path
+    Run python handler.py prepare_venv
+    Run python handler.py pip_upgrade
+    Run python handler.py install_requirements
+    You're set!
+    You can now run any of the scripts in pythonScripts in the same fashion you did the above commands.
+
 
 Note:
-    Interceptor is supported in both the main script and code, but not included in the source
-    because of performance reasons, if you want to add Interceptor you can look at their
-    specific repo and follow the guide there.
+    The Interceptor driver interface is supported but not included in this code because of
+    performance reasons.
+    If you want to make use of Interceptor with AHK and have different keyboard then you can
+    install the driver by downloading it from: https://github.com/oblitum/Interception/releases
 
 
 Tech Requirements:
-    AHKv2
     Python 3.12+
-    MixItUp Bot
-    AHKv2 - Interception (Optional for multiple keyboards)
+    AHKv2
+    Interception (Optional for multiple keyboards)
+    LM Studio (Optional for AI transcript analysis)
