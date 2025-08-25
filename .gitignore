@@ -42,5 +42,8 @@ __pycache__/
 
 # Ignore settings files
 settings.json
+streamerBotScripts/bin/*
+streamerBotScripts/obj/*
 MainController/HotkeysDef.ahk
-MainController/AHKv2/*
+ExtractedVideoFiles/*
+Models/*
