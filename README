@@ -1,3 +1,5 @@
+Noctia Stream Companion v25.08.28
+
 This is a collection of scripts I started writing down to handle tasks during live streams.
 It uses AHKv2 (Auto HotKey) to fire up scripts on specific combinations and can be extended
 to support a secondary device like a secondary numpad or a keyboard.
@@ -6,6 +8,8 @@ For the moment the available modules are:
     - Vtube Studio (Can trigger any model hotkeys by passing it the hotkey name, ex: Headpats)
     - OBS (Can trigger any OBS function - Requires more development)
     - MixItUp (Can run any command passed as a parameter)
+    - StreamerBot (Can run any command passed as a parameter)
+    - Video AI Analysis (Can present the user with interesting moments based on the video transcript - requires LM Studio)
     - Voicemeeter (Can handle muting specific resources, volumes and other stuff - Requires AHK)
 
 The way this app works is that it stays in the background and listens to the keys configured
@@ -40,5 +44,5 @@ Note:
 Tech Requirements:
     Python 3.12+
     AHKv2
-    Interception (Optional for multiple keyboards)
+    Interception (Optional for multiple keyboards - see notes)
     LM Studio (Optional for AI transcript analysis)

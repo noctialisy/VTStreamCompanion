@@ -1,6 +1,6 @@
 {
-    "app_version": "1.0.0",
-    "app_name": "Noctialisy Stream Controller",
+    "app_version": "25.08.28",
+    "app_name": "Noctialisy Stream Companion",
 
     "ahk_interceptor": "false",
     "ahk_interceptor_mouse": "false",
