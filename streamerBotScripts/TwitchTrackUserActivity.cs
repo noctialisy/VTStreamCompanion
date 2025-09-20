@@ -11,6 +11,8 @@ public class CPHInline : CPHInlineBase
         public string name { get; set; }
         public string type { get; set; }
         public string lastActiveDate { get; set; }
+        public string lastWatchDate { get; set; }
+        public int lastWatchTime { get; set; }
         public int totalWatchTime { get; set; }
         public string currencyName { get; set; }
         public int currentCurrencyValue { get; set; }
@@ -26,7 +28,9 @@ public class CPHInline : CPHInlineBase
         string userPlatform = "Twitch";
         string currencyName = "SoulCoin";
         int newUserSoulCoinValue = 0;
+        Boolean isLive = false;
 
+        CPH.TryGetArg("isLive", out isLive);
         CPH.LogInfo($"--------------------- Started {userPlatform} User Presence Check ---------------------");
 
         // Get current users ASAP
@@ -81,6 +85,8 @@ public class CPHInline : CPHInlineBase
                         name = foundUserName,
                         type = foundUserType,
                         lastActiveDate = currentDate,
+                        lastWatchDate = currentDate,
+                        lastWatchTime = 0,
                         totalWatchTime = 0,
                         currencyName = currencyName,
                         currentCurrencyValue = 0
@@ -89,69 +95,85 @@ public class CPHInline : CPHInlineBase
 
                 }
 
+                // Update last stream time if live
+                if (isLive)
+                {
+                    // If it is a new day reset last stream time counter
+                    if (userData.lastWatchDate is null || userData.lastWatchDate != currentDate)
+                    {
+                        userData.lastWatchTime = 0;
+
+                    }
+
+                    // Update the watched minutes
+                    userData.lastWatchDate = currentDate;
+                    userData.lastWatchTime += 1;
+                    userData.totalWatchTime += 1;
+                    
+                }
+
                 // Update existing user data
                 userData.lastActiveDate = currentDate;
-                userData.totalWatchTime += 5;
                 userData.currentCurrencyValue += 10;
 
                 // Update SoulCoins in bot
-                // User is watching on Twitch
-                if (foundUserType.ToLower() == "twitch")
-                {
-                    // Get user SoulCoin
-                    string userSoulCoins = CPH.GetTwitchUserVarById<string>(foundUserId, currencyName, true);
-                    int botSoulCoins = 0;
-
-                    if (int.TryParse(userSoulCoins, out botSoulCoins))
+                    // User is watching on Twitch
+                    if (foundUserType.ToLower() == "twitch")
                     {
-                        if (botSoulCoins == 0)
+                        // Get user SoulCoin
+                        string userSoulCoins = CPH.GetTwitchUserVarById<string>(foundUserId, currencyName, true);
+                        int botSoulCoins = 0;
+
+                        if (int.TryParse(userSoulCoins, out botSoulCoins))
                         {
-                            botSoulCoins = userData.currentCurrencyValue;
+                            if (botSoulCoins == 0)
+                            {
+                                botSoulCoins = userData.currentCurrencyValue;
+
+                            }
+                            else if (botSoulCoins != userData.currentCurrencyValue)
+                            {
+                                userData.currentCurrencyValue = botSoulCoins;
+
+                            }
+
+                            // Update user SoulCoin
+                            newUserSoulCoinValue = botSoulCoins + 10;
+                            userData.currentCurrencyValue = newUserSoulCoinValue;
+                            CPH.SetTwitchUserVarById(foundUserId, currencyName, newUserSoulCoinValue.ToString(), true);
+
 
                         }
-                        else if (botSoulCoins != userData.currentCurrencyValue)
-                        {
-                            userData.currentCurrencyValue = botSoulCoins;
-
-                        }
-
-                        // Update user SoulCoin
-                        newUserSoulCoinValue = botSoulCoins + 10;
-                        userData.currentCurrencyValue = newUserSoulCoinValue;
-                        CPH.SetTwitchUserVarById(foundUserId, currencyName, newUserSoulCoinValue.ToString(), true);
-
 
                     }
-
-                }
-                // User is watching on Youtube
-                else if (foundUserType.ToLower() == "youtube")
-                {
-                    // Get user SoulCoin
-                    string userSoulCoins = CPH.GetYouTubeUserVarById<string>(foundUserId, currencyName, true);
-                    int botSoulCoins = 0;
-
-                    if (int.TryParse(userSoulCoins, out botSoulCoins))
+                    // User is watching on Youtube
+                    else if (foundUserType.ToLower() == "youtube")
                     {
-                        if (botSoulCoins == 0)
+                        // Get user SoulCoin
+                        string userSoulCoins = CPH.GetYouTubeUserVarById<string>(foundUserId, currencyName, true);
+                        int botSoulCoins = 0;
+
+                        if (int.TryParse(userSoulCoins, out botSoulCoins))
                         {
-                            botSoulCoins = userData.currentCurrencyValue;
+                            if (botSoulCoins == 0)
+                            {
+                                botSoulCoins = userData.currentCurrencyValue;
+
+                            }
+                            else if (botSoulCoins != userData.currentCurrencyValue)
+                            {
+                                userData.currentCurrencyValue = botSoulCoins;
+
+                            }
+
+                            // Update user SoulCoin
+                            newUserSoulCoinValue = botSoulCoins + 10;
+                            userData.currentCurrencyValue = newUserSoulCoinValue;
+                            CPH.SetYouTubeUserVarById(foundUserId, currencyName, newUserSoulCoinValue.ToString(), true);
 
                         }
-                        else if (botSoulCoins != userData.currentCurrencyValue)
-                        {
-                            userData.currentCurrencyValue = botSoulCoins;
-
-                        }
-
-                        // Update user SoulCoin
-                        newUserSoulCoinValue = botSoulCoins + 10;
-                        userData.currentCurrencyValue = newUserSoulCoinValue;
-                        CPH.SetYouTubeUserVarById(foundUserId, currencyName, newUserSoulCoinValue.ToString(), true);
 
                     }
-
-                }
 
             }
 
