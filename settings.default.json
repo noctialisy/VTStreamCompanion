@@ -1,5 +1,5 @@
 {
-    "app_version": "25.08.28",
+    "app_version": "26.12.13",
     "app_name": "Noctialisy Stream Companion",
 
     "ahk_interceptor": "false",
@@ -29,7 +29,7 @@
 
     "ai_video_local_endpoint": "http://localhost:1234/v1",
     "ai_video_local_api_key": "",
-    "ai_video_local_model": "google/gemma-3-4b",
+    "ai_video_local_model": "",
     
     "ai_video_use_remote": "false",
     "ai_video_remote_endpoint": "https://openrouter.ai/api/v1",

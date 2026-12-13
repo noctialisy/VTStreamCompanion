@@ -64,24 +64,6 @@ class StreamBotHandler(Handler):
         action_result = requests.post(self.api_url + 'DoAction', json = request)
         #print(action_result.text)
 
-# OBS Helper
-class OBSHandler(Handler):
-    def __init__(self):
-        print("Still working")
-
-    def test():
-        ws = websocket.create_connection("ws://localhost:4455")
-
-        scene_data = {
-            "request-type": "SetCurrentScene",
-            "scene-name": "TestScene" 
-
-        }
-
-        #print(json.dumps(scene_data))
-        ws.send(json.dumps(scene_data))
-        ws.close()
-
 # VtubeStudio Helper
 class VtubeStudioHandler(Handler):
     def __init__(self):

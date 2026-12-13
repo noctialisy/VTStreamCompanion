@@ -3,3 +3,4 @@ httpx
 openai
 openai-whisper
 requests
+websocket

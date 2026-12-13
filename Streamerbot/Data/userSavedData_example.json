@@ -1,0 +1,11 @@
+[
+    {
+        "id": "0",
+        "name": "username",
+        "platform": "string",
+        "lastActiveDate": "string",
+        "totalWatchTime": 0,
+        "currencyName": "SoulCoin",
+        "currentCurrencyValue": 0
+    }
+]
