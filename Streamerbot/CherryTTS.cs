@@ -2,15 +2,16 @@
 
 using System;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
+using System.Collections.Generic;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
-using System.Collections.Generic;
 using Streamer.bot.Plugin.Interface;
-using System.Threading.Tasks;
+using Twitch.Common.Models.Api;
 
 public class CPHInline
 {
@@ -57,9 +58,24 @@ public class CPHInline
                 cherryType = "message";
 
                 // Check input contains "Cherry" if not halts
-                if (!cherryInput.Contains("Cherry") && !cherryInput.Contains("cherry"))
+                //if (!cherryInput.Contains("Cherry") && !cherryInput.Contains("cherry"))
+                if (!Regex.IsMatch(cherryInput, @".*[C|c]herry.*"))
                 {
                     return false;
+                    
+                }
+
+                if (Regex.IsMatch(cherryInput, @".*clip that.*"))
+                {
+                    // Do clipping
+                    ClipData clip = CPH.CreateClip("Clipped Moment!!", 60);
+                    string clipCreatorName = clip.CreatorName;
+                    string clipUrl = clip.Url;
+                    string clipGameId = clip.GameId;
+
+                    CPH.SendMessage(clipUrl, true, false);
+
+                    return true;
                     
                 }
 
