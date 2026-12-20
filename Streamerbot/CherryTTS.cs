@@ -1,3 +1,5 @@
+// It is suggested to use this script with the N8N Platform
+
 using System;
 using System.Text;
 using System.Threading.Tasks;
@@ -27,109 +29,18 @@ public class CPHInline
     }
 
     public bool Execute() {
-        // ...
+        // Main Execution
         string cherryInput = "";
+        string cherryType = "reward";
         string url = "https://example.com";
         string memo = "0";
         string username = "noctialisy";
+        int delay = 0;
 
-        // Check if a reward name matches your target title
-        if (CPH.TryGetArg("rewardName", out string rewardName))
+        // Check trigger type
+        if (CPH.TryGetArg("triggerName", out string triggerName))
         {
-            if (rewardName == "Cherry Ask AI") 
-            {
-                if (!CPH.TryGetArg("rawInput", out cherryInput)) return false;
-                if (!CPH.TryGetArg("userName", out username)) return false;
-                url = url + "/cherry-talk";
-                memo = "1";
-
-            }
-            else if (rewardName == "Fox Blessings")
-            {
-                if (!CPH.TryGetArg("userName", out username)) return false;
-                if (!CPH.TryGetArg("userId", out string userId)) return false;
-
-                url = url + "/cherry-talk";
-
-                // Update Attendance and Souls
-                string userAttendance = CPH.GetTwitchUserVar<string>(username, "Attendance", true);
-
-                // Check if userAttendance is empty
-                if (string.IsNullOrEmpty(userAttendance))
-                {
-                    userAttendance = "0";
-                }
-
-                int userAttendanceInt = 0;
-                int newUserAttendance = 0;
-                if (int.TryParse(userAttendance, out userAttendanceInt))
-                {
-                    newUserAttendance = userAttendanceInt + 1;
-                    CPH.SetTwitchUserVar(username, "Attendance", newUserAttendance, true);
-
-                }
-
-                string userSoul = CPH.GetTwitchUserVar<string>(username, "Soul", true);
-
-                // Check if userSouls is empty
-                if (string.IsNullOrEmpty(userSoul))
-                {
-                    userSoul = "0";
-                }
-
-                int userSoulInt = 0;
-                if (int.TryParse(userSoul, out userSoulInt))
-                {
-                    CPH.SetTwitchUserVar(username, "Soul", userSoulInt + 1, true);
-
-                }
-
-                // Check username
-                if (username == "etherealeleth")
-                {
-                    username = "Eleth";
-
-                }
-                else if (username == "thatguyalexier")
-                {
-                    username = "Alex";
-
-                }
-                else if (username == "IchigoTaisho")
-                {
-                    username = "Ichii";
-                }
-                
-                url = "https://n8n.noctialisy.com/webhook/cherry-talk";
-                cherryInput = $"Greet the twitch user {username} and thank them for praying at noctialisy's shrine.";
-                string outputMessage = $"{username} just prayed at the temple and received one good soul. They have prayed a total of {newUserAttendance} times.";
-                CPH.SendMessage(outputMessage, true, true);
-
-            }
-            else
-            {
-                url = url + "/cherry-alert";
-
-                if (CPH.TryGetArg("rawInput", out string input0) && !string.IsNullOrWhiteSpace(input0) && input0 != "%rawInput%")
-                {
-                    cherryInput = input0;
-                }
-                else if (CPH.TryGetArg("message", out string input1) && !string.IsNullOrWhiteSpace(input1) && input1 != "%message%")
-                {
-                    cherryInput = input1;
-                }
-                else
-                {
-                    return false;
-                }
-
-            }
-
-        }
-        else
-        {
-            url = url + "/cherry-alert";
-
+            // Fetch inputs if there are any
             if (CPH.TryGetArg("rawInput", out string input0) && !string.IsNullOrWhiteSpace(input0) && input0 != "%rawInput%")
             {
                 cherryInput = input0;
@@ -138,29 +49,140 @@ public class CPHInline
             {
                 cherryInput = input1;
             }
-            else
+
+            // Check trigger type
+            if (triggerName == "Chat Message") // Is a normal message
             {
-                return false;
+                delay = 0;
+                cherryType = "message";
+
+                // Check input contains "Cherry" if not halts
+                if (!cherryInput.contains("Cherry") && !cherryInput.contains("cherry"))
+                {
+                    return false;
+                    
+                }
+
+            }
+            else if (triggerName == "Cheer" || triggerName.Contains("ubscription")) // Alerts
+            {
+                delay = 2500;
+                cherryType = "trigger";
+
+            }
+            else if (triggerName == "Reward Redemption")
+            {
+                delay = 2500;
+                cherryType = "reward";
+
+                // Fetch and checks rewards
+                if (CPH.TryGetArg("rewardName", out string rewardName))
+                {
+                    cherryType = "reward";
+
+                    if (rewardName == "Cherry Ask AI") 
+                    {
+                        if (!CPH.TryGetArg("rawInput", out cherryInput)) return false;
+                        if (!CPH.TryGetArg("userName", out username)) return false;
+                        memo = "1";
+
+                    }
+                    else if (rewardName == "Fox Blessings")
+                    {
+                        if (!CPH.TryGetArg("userName", out username)) return false;
+                        if (!CPH.TryGetArg("userId", out string userId)) return false;
+
+                        // Update Attendance and Souls
+                        string userAttendance = CPH.GetTwitchUserVar<string>(username, "Attendance", true);
+
+                        // Check if userAttendance is empty
+                        if (string.IsNullOrEmpty(userAttendance))
+                        {
+                            userAttendance = "0";
+                        }
+
+                        int userAttendanceInt = 0;
+                        int newUserAttendance = 0;
+                        if (int.TryParse(userAttendance, out userAttendanceInt))
+                        {
+                            newUserAttendance = userAttendanceInt + 1;
+                            CPH.SetTwitchUserVar(username, "Attendance", newUserAttendance, true);
+
+                        }
+
+                        string userSoul = CPH.GetTwitchUserVar<string>(username, "Soul", true);
+
+                        // Check if userSouls is empty
+                        if (string.IsNullOrEmpty(userSoul))
+                        {
+                            userSoul = "0";
+                        }
+
+                        int userSoulInt = 0;
+                        if (int.TryParse(userSoul, out userSoulInt))
+                        {
+                            CPH.SetTwitchUserVar(username, "Soul", userSoulInt + 1, true);
+
+                        }
+
+                        // Fix username
+                        if (username == "MJValentino_")
+                        {
+                            username = "MJ";
+                        }
+                        else if (username == "etherealeleth")
+                        {
+                            username = "Eleth";
+
+                        }
+                        else if (username == "thatguyalexier")
+                        {
+                            username = "Alex";
+
+                        }
+                        else if (username == "IchigoTaisho")
+                        {
+                            username = "Ichii";
+                        }
+                        
+                        cherryInput = $"Greet the twitch user {username} and thank them for praying at noctialisy's shrine.";
+                        string outputMessage = $"{username} just prayed at the temple and received one good soul. They have prayed a total of {newUserAttendance} times.";
+                        CPH.SendMessage(outputMessage, true, true);
+
+                    }
+
+                }
+
             }
 
         }
 
-        //System.Threading.Thread.Sleep(1500);
+        System.Threading.Thread.Sleep(delay);
 
+        // Execute the request
         Task.Run(async () =>
         {
             CPH.LogError($"Message sent: {cherryInput}");
-            HttpResponseMessage response = await _httpClient.GetAsync($"{url}?text={cherryInput}&username={username}&memo={memo}");
+            HttpResponseMessage response = await _httpClient.GetAsync($"{url}?text={cherryInput}&username={username}&type={cherryType}&memo={memo}");
 
             if (response.IsSuccessStatusCode)
             {
                 string responseString = await response.Content.ReadAsStringAsync();
                 CPH.SetArgument("n8nResponse", responseString);
+                //CPH.SetGlobalVar("Test1", responseString, true);
+
+                // If the type is a message reply, write the message to the chat
+                if (cherryType == "message")
+                {
+                    CPH.SendMessage(responseString, true, false);
+
+                }
 
             }
 
         }).Wait();
 
+        // End
         return true;
         
     }
