@@ -57,7 +57,7 @@ public class CPHInline
                 cherryType = "message";
 
                 // Check input contains "Cherry" if not halts
-                if (!cherryInput.contains("Cherry") && !cherryInput.contains("cherry"))
+                if (!cherryInput.Contains("Cherry") && !cherryInput.Contains("cherry"))
                 {
                     return false;
                     
