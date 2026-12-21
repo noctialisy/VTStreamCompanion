@@ -57,27 +57,31 @@ public class CPHInline
                 delay = 0;
                 cherryType = "message";
 
-                // Check input contains "Cherry" if not halts
-                //if (!cherryInput.Contains("Cherry") && !cherryInput.Contains("cherry"))
-                if (!Regex.IsMatch(cherryInput, @".*[C|c]herry.*"))
+                // Actions that Cherry will handle from Chat
+                if (Regex.IsMatch(cherryInput, @".*[C|c]herry.*"))
                 {
-                    return false;
-                    
-                }
+                    if (Regex.IsMatch(cherryInput, @".*clip that.*"))
+                    {
+                        // Do clipping
+                        ClipData clip = CPH.CreateClip("Clipped Moment!!", 60);
+                        string clipCreatorName = clip.CreatorName;
+                        string clipUrl = clip.Url;
+                        string clipGameId = clip.GameId;
 
-                if (Regex.IsMatch(cherryInput, @".*clip that.*"))
-                {
-                    // Do clipping
-                    ClipData clip = CPH.CreateClip("Clipped Moment!!", 60);
-                    string clipCreatorName = clip.CreatorName;
-                    string clipUrl = clip.Url;
-                    string clipGameId = clip.GameId;
+                        CPH.SendMessage(clipUrl, true, false);
 
-                    CPH.SendMessage(clipUrl, true, false);
+                        return true;
+                        
+                    }
 
                     return true;
                     
                 }
+                else
+                {
+                    return true;
+                }
+
 
             }
             else if (triggerName == "Cheer" || triggerName.Contains("ubscription")) // Alerts
