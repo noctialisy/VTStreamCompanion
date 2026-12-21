@@ -83,6 +83,7 @@ public class CPHInline
         if (userInfos.Count > 0)
         {
             List<UserCustomData> userSavedData = new List<UserCustomData>();
+            UserCustomData userData = null;
 
             // Read the JSON file database
             using (StreamReader reader = new StreamReader(userDataFile))
@@ -105,7 +106,7 @@ public class CPHInline
                 CPH.LogInfo($"Processing user: {foundUserName} (ID: {foundUserId}, Platform: {foundUserType})");
 
                 // Find the user data in the local DB
-                UserCustomData userData = userSavedData.Find(u => u.id == foundUserId && u.type == foundUserType);
+                userData = userSavedData.Find(u => u.id == foundUserId && u.type == foundUserType);
 
                 // If the user is not found, create a new entry
                 if (userData is null)
@@ -163,7 +164,7 @@ public class CPHInline
                             botSoulCoins = userData.currentCurrencyValue;
 
                         }
-                        else if (botSoulCoins != userData.currentCurrencyValue)
+                        else if (botSoulCoins >= userData.currentCurrencyValue)
                         {
                             userData.currentCurrencyValue = botSoulCoins;
 
@@ -173,7 +174,6 @@ public class CPHInline
                         newUserSoulCoinValue = botSoulCoins + 10;
                         userData.currentCurrencyValue = newUserSoulCoinValue;
                         CPH.SetTwitchUserVarById(foundUserId, currencyName, newUserSoulCoinValue.ToString(), true);
-
 
                     }
 
