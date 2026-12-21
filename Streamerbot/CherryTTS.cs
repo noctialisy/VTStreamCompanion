@@ -62,13 +62,28 @@ public class CPHInline
                 {
                     if (Regex.IsMatch(cherryInput, @".*clip that.*"))
                     {
-                        // Do clipping
-                        ClipData clip = CPH.CreateClip("Clipped Moment!!", 60);
-                        string clipCreatorName = clip.CreatorName;
-                        string clipUrl = clip.Url;
-                        string clipGameId = clip.GameId;
+                        CPH.TryGetArg("isLive", out Boolean isLive);
 
-                        CPH.SendMessage(clipUrl, true, false);
+                        // Create OBS Marker in recording
+                        // Requires hybrid MP4
+                        if (CPH.ObsIsRecording())
+                        {
+                            CPH.ObsCreateRecordChapter("P.Mark"); 
+                            
+                        }
+
+                        // Do clipping
+                        if (isLive)
+                        {
+                            CPH.CreateStreamMarker("P.Mark");
+                            ClipData clip = CPH.CreateClip("Clipped Moment!!", 60);
+                            string clipCreatorName = clip.CreatorName;
+                            string clipUrl = clip.Url;
+                            string clipGameId = clip.GameId;
+
+                            CPH.SendMessage(clipUrl, true, false);
+                            
+                        }
 
                         return true;
                         
@@ -160,7 +175,7 @@ public class CPHInline
                             username = "Alex";
 
                         }
-                        else if (username == "IchigoTaisho")
+                        else if (username == "ichigotaisho")
                         {
                             username = "Ichii";
                         }
