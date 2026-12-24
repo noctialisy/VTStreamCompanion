@@ -62,6 +62,26 @@ public class CPHInline
         
     }
 
+    public void Dispose()
+    {
+        currentDate = DateTime.Now.ToString("F");
+        currentStreamDate = DateTime.Now.ToString("yyyy-MM-dd HH:mm");
+        currentStream = DateTime.Now.ToString("yyyy-MM-dd");
+        streamDataFile = "personalFiles/streamData" + DateTime.Now.ToString("yyyyMMdd") + ".csv";
+        userDataFile = "personalFiles/userSavedData.json";
+        currentViewers = 0;
+        streamData = [];
+        userInfos = [];
+        presentUsers = [];
+        userPlatform = "Twitch"; // To change between Twitch and Youtube just replace the string here
+        currencyName = "SoulCoin";
+        newUserSoulCoinValue = 0;
+        userSavedData = new List<UserCustomData>();
+        userData = null;
+        isLive = false;
+        
+    }
+
     public bool ReadUserDB()
     {
         // Read the JSON file database
@@ -92,6 +112,8 @@ public class CPHInline
     
     public bool GetCurrentUsers()
     {
+        userInfos = [];
+
         // Get current users ASAP
         if (CPH.TryGetArg("users", out presentUsers))
         {
@@ -122,6 +144,7 @@ public class CPHInline
             if (tmpUserName != "CherryFire" && tmpUserName != "hinansetsu" && tmpUserName != "streamelements" && tmpUserName != "soundalerts" && tmpUserName != "kofistreambot")
             {
                 currentViewers++;
+                
             }
 
         }
@@ -229,7 +252,6 @@ public class CPHInline
             // Find the user data in the local DB
             userData = GetUserInfo(foundUserId, foundUserName, foundUserType);
             
-            // Update last stream time if live
             if (isLive)
             {
                 // If it is a new day reset last stream time counter
@@ -251,7 +273,7 @@ public class CPHInline
                     userData.totalWatchTime = timeInCoins;
                     
                 }
-
+                
             }
 
             // Update existing user data
@@ -320,24 +342,22 @@ public class CPHInline
             
         }
 
-        CPH.LogInfo($"--------------------- Started {userPlatform} User Presence Check ---------------------");
-        
-        GetCurrentUsers();
-
         // Track stream analytics
         if (isLive)
         {
+            CPH.LogInfo($"--------------------- Started {userPlatform} User Presence Check ---------------------");
+            GetCurrentUsers();
             CollectStreamData();
 
+            if (userInfos.Count > 0)
+            {
+                UpdateUserInfo();
+
+            }
+
+            CPH.LogInfo($"--------------------- Finished {userPlatform} User Presence Check ---------------------");
+
         }
-
-        if (userInfos.Count > 0)
-        {
-            UpdateUserInfo();
-
-        }
-
-        CPH.LogInfo($"--------------------- Finished {userPlatform} User Presence Check ---------------------");
 
         return true;
         
