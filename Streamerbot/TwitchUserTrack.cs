@@ -1,3 +1,7 @@
+// This script logs some basic user tracking to a file during streams
+// Author: Noctialisy - All rights reserved
+// Last Update: 2026-12-24
+
 using System;
 using System.IO;
 using System.Text;
@@ -6,6 +10,25 @@ using Streamer.bot.Plugin.Interface;
 
 public class CPHInline
 {
+    public string currentDate;
+    public string currentStreamDate;
+    public string currentStream;
+    public string streamDataFile;
+    public string userDataFile;
+    public int currentViewers;
+    public List<string> streamData;
+    public List<List<string>> userInfos;
+    public List<Dictionary<string, object>> presentUsers;
+    public string userPlatform;
+    public string currencyName;
+    public int newUserSoulCoinValue;
+    public Boolean isLive;
+    public List<UserCustomData> userSavedData;
+    public UserCustomData userData;
+
+    /*
+    * Class for UserData
+    */
 	public class UserCustomData
     {
         public string id { get; set; }
@@ -18,28 +41,57 @@ public class CPHInline
         public string currencyName { get; set; }
         public int currentCurrencyValue { get; set; }
     }
-    
-	public bool Execute()
+
+    public void Init()
     {
-        // This script logs some basic user tracking to a file during streams
-        string currentDate = DateTime.Now.ToString("F");
-        string currentStreamDate = DateTime.Now.ToString("yyyy-MM-dd HH:mm");
-        string currentStream = DateTime.Now.ToString("yyyy-MM-dd");
-        string streamDataFile = "personalFiles/streamData" + DateTime.Now.ToString("yyyyMMdd") + ".csv";
-        string userDataFile = "personalFiles/userSavedData.json";
-        int currentViewers = 0;
-        List<string> streamData = [];
-        List<List<string>> userInfos = [];
-        List<Dictionary<string, object>> presentUsers = [];
-        // To change between Twitch and Youtube just replace the string here
-        string userPlatform = "Twitch";
-        string currencyName = "SoulCoin";
-        int newUserSoulCoinValue = 0;
-        Boolean isLive = false;
+        currentDate = DateTime.Now.ToString("F");
+        currentStreamDate = DateTime.Now.ToString("yyyy-MM-dd HH:mm");
+        currentStream = DateTime.Now.ToString("yyyy-MM-dd");
+        streamDataFile = "personalFiles/streamData" + DateTime.Now.ToString("yyyyMMdd") + ".csv";
+        userDataFile = "personalFiles/userSavedData.json";
+        currentViewers = 0;
+        streamData = [];
+        userInfos = [];
+        presentUsers = [];
+        userPlatform = "Twitch"; // To change between Twitch and Youtube just replace the string here
+        currencyName = "SoulCoin";
+        newUserSoulCoinValue = 0;
+        userSavedData = new List<UserCustomData>();
+        userData = null;
+        isLive = false;
+        
+    }
 
-        CPH.TryGetArg("isLive", out isLive);
-        CPH.LogInfo($"--------------------- Started {userPlatform} User Presence Check ---------------------");
+    public bool ReadUserDB()
+    {
+        // Read the JSON file database
+        using (StreamReader reader = new StreamReader(userDataFile))
+        {
+            string jsonContent = reader.ReadToEnd();
 
+            // Deserialize the JSON content into a list of user information
+            userSavedData = Newtonsoft.Json.JsonConvert.DeserializeObject<List<UserCustomData>>(jsonContent);
+
+        }
+
+        return true;
+    }
+
+    public bool PersistUserDB()
+    {
+        // Serialize the updated user data back to JSON
+        string updatedJsonContent = Newtonsoft.Json.JsonConvert.SerializeObject(userSavedData, Newtonsoft.Json.Formatting.Indented);
+        using (StreamWriter writer = new StreamWriter(userDataFile))
+        {
+            writer.Write(updatedJsonContent);
+
+        }
+
+        return true;
+    }
+    
+    public bool GetCurrentUsers()
+    {
         // Get current users ASAP
         if (CPH.TryGetArg("users", out presentUsers))
         {
@@ -55,168 +107,233 @@ public class CPHInline
 
         }
 
-        // Tack stream analytics
-        if (isLive)
+        return true;
+
+    }
+
+    public bool CollectStreamData()
+    {
+        CPH.LogInfo($"--------------------- Collecting stream data ---------------------");
+
+        foreach (var user in presentUsers)
         {
-            CPH.LogInfo($"--------------------- Collecting stream data ---------------------");
+            string tmpUserName = user["userName"] as string;
 
-            foreach (var user in presentUsers)
+            if (tmpUserName != "CherryFire" && tmpUserName != "hinansetsu" && tmpUserName != "streamelements" && tmpUserName != "soundalerts" && tmpUserName != "kofistreambot")
             {
-                string tmpUserName = user["userName"] as string;
+                currentViewers++;
+            }
 
-                if (tmpUserName != "hinansetsu" && tmpUserName != "streamelements" && tmpUserName != "soundalerts" && tmpUserName != "kofistreambot")
+        }
+
+        string trackingData = currentViewers + "," + currentStreamDate + ";";
+        streamData.Add(trackingData);
+        string[] tmpStreamData = streamData.ToArray();
+        File.AppendAllLines(streamDataFile, tmpStreamData);
+
+        CPH.LogInfo($"--------------------- End Collection ---------------------");
+
+        return true;
+
+    }
+
+    public UserCustomData GetUserInfo(string userId, string userName, string userType = "Twitch")
+    {
+        UserCustomData userDataTmp = userSavedData.Find(u => u.id == userId && u.type == userType);
+
+        // If the user is not found, create a new entry
+        if (userDataTmp is null)
+        {
+            CPH.LogInfo("userData is null");
+            userDataTmp = new UserCustomData
+            {
+                id = userId,
+                name = userName,
+                type = userType,
+                lastActiveDate = currentDate,
+                lastWatchDate = currentStream,
+                lastWatchTime = 0,
+                totalWatchTime = 0,
+                currencyName = currencyName,
+                currentCurrencyValue = 0
+            };
+            userSavedData.Add(userDataTmp);
+            
+        }
+
+        return userDataTmp;
+
+    }
+
+    public bool AddUserSoulCoins(string userId, string platform = "Twitch")
+    {
+        string userSoulCoins = "0";
+        int botSoulCoins = 0;
+
+        // Get user SoulCoin
+        if (platform.ToLower() == "twitch")
+        {
+            userSoulCoins = CPH.GetTwitchUserVarById<string>(userId, currencyName, true);
+        }
+        else if (platform.ToLower() == "youtube")
+        {
+            userSoulCoins = CPH.GetYouTubeUserVarById<string>(userId, currencyName, true);
+        }
+
+        if (int.TryParse(userSoulCoins, out botSoulCoins))
+        {
+            if (botSoulCoins == 0)
+            {
+                botSoulCoins = userData.currentCurrencyValue;
+
+            }
+            else if (botSoulCoins >= userData.currentCurrencyValue)
+            {
+                userData.currentCurrencyValue = botSoulCoins;
+
+            }
+
+            // Update user SoulCoin
+            newUserSoulCoinValue = botSoulCoins + 10;
+            userData.currentCurrencyValue = newUserSoulCoinValue;
+            if (platform.ToLower() == "twitch")
+            {
+                CPH.SetTwitchUserVarById(userId, currencyName, newUserSoulCoinValue.ToString(), true);
+            }
+            else if (platform.ToLower() == "youtube")
+            {
+                CPH.SetYouTubeUserVarById(userId, currencyName, newUserSoulCoinValue.ToString(), true);
+            }
+
+        }
+
+        return true;
+
+    }
+
+    public bool UpdateUserInfo()
+    {
+        // Read the User DB file first to get the info
+        ReadUserDB();
+
+        foreach (List<string> user in userInfos)
+        {
+            string foundUserId = user[0];
+            string foundUserDisplayName = user[1];
+            string foundUserName = user[2];
+            string foundUserType = user[3];
+
+            // Log the user info
+            CPH.LogInfo($"Processing user: {foundUserName} (ID: {foundUserId}, Platform: {foundUserType})");
+
+            // Find the user data in the local DB
+            userData = GetUserInfo(foundUserId, foundUserName, foundUserType);
+            
+            // Update last stream time if live
+            if (isLive)
+            {
+                // If it is a new day reset last stream time counter
+                if (userData.lastWatchDate is null || userData.lastWatchDate != currentStream)
                 {
-                    currentViewers++;
+                    userData.lastWatchTime = 0;
+
+                }
+
+                // Update the watched minutes
+                userData.lastWatchDate = currentStream;
+                userData.lastWatchTime += 1;
+                userData.totalWatchTime += 1;
+
+                // Confirm last watch time with soulcoins
+                int timeInCoins = (int)Math.Round(userData.currentCurrencyValue / 10.0);
+                if (timeInCoins > userData.totalWatchTime)
+                {
+                    userData.totalWatchTime = timeInCoins;
+                    
                 }
 
             }
 
-            string trackingData = currentViewers + "," + currentStreamDate + ";";
-            streamData.Add(trackingData);
-            string[] tmpStreamData = streamData.ToArray();
-            File.AppendAllLines(streamDataFile, tmpStreamData);
+            // Update existing user data
+            userData.lastActiveDate = currentDate;
+            userData.currentCurrencyValue += 10;
 
-            CPH.LogInfo($"--------------------- End Collection ---------------------");
+            AddUserSoulCoins(foundUserId, foundUserType);
+
+        }
+
+        PersistUserDB();
+
+        return true;
+
+    }
+
+    public bool GetUserWatchTime()
+    {
+        ReadUserDB();
+        if (CPH.TryGetArg("userId", out string userId))
+        {
+            if (CPH.TryGetArg("userName", out string userName))
+            {
+                userData = GetUserInfo(userId, userName, "Twitch");
+                int watchTime = (int)Math.Round(userData.currentCurrencyValue / 10.0);
+                DateTime startDate = DateTime.Now;
+                DateTime endDate = startDate.AddMinutes(watchTime);
+
+                TimeSpan span = endDate.Subtract(startDate);
+                CPH.SendMessage($"User: {userName} watchtime is: {span.Days} days, {span.Hours} hours, {span.Minutes} minutes and {span.Seconds} seconds.");
+                //CPH.LogError($"User: {userName} watchtime is: {span.Days} days, {span.Hours} hours, {span.Minutes} minutes and {span.Seconds} seconds.");
+
+                return true;
+                
+            }
+            
+        }
+
+
+        return false;
+    }
+    
+	public bool Execute()
+    {
+        CPH.TryGetArg("isLive", out isLive);
+
+        // Handles Watch Time
+        if (CPH.TryGetArg("triggerName", out string triggerName))
+        {
+            if (triggerName == "Command Triggered")
+            {
+                if (CPH.TryGetArg("command", out string inputCommand))
+                {
+                    if (inputCommand == "!watchtime")
+                    {
+                        GetUserWatchTime();
+                        //CPH.SendMessage("Function is coming in a future expansion.", true, false);
+                        
+                    }
+
+                }
+
+                return true;
+                
+            }
+            
+        }
+
+        CPH.LogInfo($"--------------------- Started {userPlatform} User Presence Check ---------------------");
+        
+        GetCurrentUsers();
+
+        // Track stream analytics
+        if (isLive)
+        {
+            CollectStreamData();
 
         }
 
         if (userInfos.Count > 0)
         {
-            List<UserCustomData> userSavedData = new List<UserCustomData>();
-            UserCustomData userData = null;
-
-            // Read the JSON file database
-            using (StreamReader reader = new StreamReader(userDataFile))
-            {
-                string jsonContent = reader.ReadToEnd();
-
-                // Deserialize the JSON content into a list of user information
-                userSavedData = Newtonsoft.Json.JsonConvert.DeserializeObject<List<UserCustomData>>(jsonContent);
-
-            }
-
-            foreach (List<string> user in userInfos)
-            {
-                string foundUserId = user[0];
-                string foundUserDisplayName = user[1];
-                string foundUserName = user[2];
-                string foundUserType = user[3];
-
-                // Log the user info
-                CPH.LogInfo($"Processing user: {foundUserName} (ID: {foundUserId}, Platform: {foundUserType})");
-
-                // Find the user data in the local DB
-                userData = userSavedData.Find(u => u.id == foundUserId && u.type == foundUserType);
-
-                // If the user is not found, create a new entry
-                if (userData is null)
-                {
-                    CPH.LogInfo("userData is null");
-                    userData = new UserCustomData
-                    {
-                        id = foundUserId,
-                        name = foundUserName,
-                        type = foundUserType,
-                        lastActiveDate = currentDate,
-                        lastWatchDate = currentStream,
-                        lastWatchTime = 0,
-                        totalWatchTime = 0,
-                        currencyName = currencyName,
-                        currentCurrencyValue = 0
-                    };
-                    userSavedData.Add(userData);
-
-                }
-
-                // Update last stream time if live
-                if (isLive)
-                {
-                    // If it is a new day reset last stream time counter
-                    if (userData.lastWatchDate is null || userData.lastWatchDate != currentStream)
-                    {
-                        userData.lastWatchTime = 0;
-
-                    }
-
-                    // Update the watched minutes
-                    userData.lastWatchDate = currentStream;
-                    userData.lastWatchTime += 1;
-                    userData.totalWatchTime += 1;
-
-                }
-
-                // Update existing user data
-                userData.lastActiveDate = currentDate;
-                userData.currentCurrencyValue += 10;
-
-                // Update SoulCoins in bot
-                // User is watching on Twitch
-                if (foundUserType.ToLower() == "twitch")
-                {
-                    // Get user SoulCoin
-                    string userSoulCoins = CPH.GetTwitchUserVarById<string>(foundUserId, currencyName, true);
-                    int botSoulCoins = 0;
-
-                    if (int.TryParse(userSoulCoins, out botSoulCoins))
-                    {
-                        if (botSoulCoins == 0)
-                        {
-                            botSoulCoins = userData.currentCurrencyValue;
-
-                        }
-                        else if (botSoulCoins >= userData.currentCurrencyValue)
-                        {
-                            userData.currentCurrencyValue = botSoulCoins;
-
-                        }
-
-                        // Update user SoulCoin
-                        newUserSoulCoinValue = botSoulCoins + 10;
-                        userData.currentCurrencyValue = newUserSoulCoinValue;
-                        CPH.SetTwitchUserVarById(foundUserId, currencyName, newUserSoulCoinValue.ToString(), true);
-
-                    }
-
-                }
-                // User is watching on Youtube
-                else if (foundUserType.ToLower() == "youtube")
-                {
-                    // Get user SoulCoin
-                    string userSoulCoins = CPH.GetYouTubeUserVarById<string>(foundUserId, currencyName, true);
-                    int botSoulCoins = 0;
-
-                    if (int.TryParse(userSoulCoins, out botSoulCoins))
-                    {
-                        if (botSoulCoins == 0)
-                        {
-                            botSoulCoins = userData.currentCurrencyValue;
-
-                        }
-                        else if (botSoulCoins != userData.currentCurrencyValue)
-                        {
-                            userData.currentCurrencyValue = botSoulCoins;
-
-                        }
-
-                        // Update user SoulCoin
-                        newUserSoulCoinValue = botSoulCoins + 10;
-                        userData.currentCurrencyValue = newUserSoulCoinValue;
-                        CPH.SetYouTubeUserVarById(foundUserId, currencyName, newUserSoulCoinValue.ToString(), true);
-
-                    }
-
-                }
-
-            }
-
-
-            // Serialize the updated user data back to JSON
-            string updatedJsonContent = Newtonsoft.Json.JsonConvert.SerializeObject(userSavedData, Newtonsoft.Json.Formatting.Indented);
-            using (StreamWriter writer = new StreamWriter(userDataFile))
-            {
-                writer.Write(updatedJsonContent);
-
-            }
+            UpdateUserInfo();
 
         }
 
@@ -225,4 +342,5 @@ public class CPHInline
         return true;
         
     }
+
 }
